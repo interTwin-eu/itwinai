@@ -220,7 +220,6 @@ training_pipeline_gan:
       logger:
         _target_: itwinai.loggers.LoggersCollection
         loggers:
-          # - _target_: itwinai.loggers.Prov4MLLogger
           - _target_: itwinai.loggers.ConsoleLogger
             log_freq: 10000
           - _target_: itwinai.loggers.MLFlowLogger
