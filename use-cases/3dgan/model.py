@@ -437,7 +437,7 @@ class ThreeDGAN(pl.LightningModule):
                 kind="metric",
                 step=self.global_step,
                 batch_idx=batch_idx,
-                context="training",
+                context=f"Training_{self.current_epoch}",
             )
 
         # self.log("real_batch_loss", sum(real_batch_loss),
@@ -472,7 +472,7 @@ class ThreeDGAN(pl.LightningModule):
                 kind="metric",
                 step=self.global_step,
                 batch_idx=batch_idx,
-                context="training",
+                context=f"Training_{self.global_step}",
             )
 
         # print("fake batch disc train")
@@ -514,7 +514,7 @@ class ThreeDGAN(pl.LightningModule):
                     kind="metric",
                     step=self.global_step,
                     batch_idx=batch_idx,
-                    context="training",
+                    context=f"Training_{self.global_step}",
                 )
 
             # print("gen train")
@@ -537,12 +537,12 @@ class ThreeDGAN(pl.LightningModule):
                 kind="metric",
                 step=self.global_step,
                 batch_idx=batch_idx,
-                context="training",
+                context=f"Training_{self.global_step}",
             )
             # Log provenance information
             if self.provenance_verbose:
                 # Log provenance at every training step
-                self._log_provenance(context="training")
+                self._log_provenance(context=f"Training_{self.global_step}")
 
         # avg_generator_loss = [(a + b) / 2 for a, b in zip(*gen_losses_train)]
         # self.log("generator_loss", sum(avg_generator_loss), prog_bar=True,
@@ -615,13 +615,13 @@ class ThreeDGAN(pl.LightningModule):
                     item=os.path.join(self.checkpoints_dir, "generator_weights.pth"),
                     identifier="final_generator_weights",
                     kind="artifact",
-                    context="training",
+                    context=f"Training_{self.global_step}", 
                 )
                 self.itwinai_logger.log(
                     item=os.path.join(self.checkpoints_dir, "discriminator_weights.pth"),
                     identifier="final_discriminator_weights",
                     kind="artifact",
-                    context="training",
+                    context=f"Training_{self.global_step}", 
                 )
 
             # print("real_batch_loss", real_batch_loss)
@@ -671,7 +671,7 @@ class ThreeDGAN(pl.LightningModule):
     def on_train_epoch_end(self):
         if not self.provenance_verbose:
             # Log provenance only at the end of an epoch
-            self._log_provenance(context="training")
+            self._log_provenance(context=f"Training_{self.global_step}")
 
         discriminator_train_loss = np.mean(np.array(self.epoch_disc_loss), axis=0)
         generator_train_loss = np.mean(np.array(self.epoch_gen_loss), axis=0)
@@ -700,19 +700,19 @@ class ThreeDGAN(pl.LightningModule):
                 item=os.path.join(self.checkpoints_dir, "generator_weights.pth"),
                 identifier="ckpts/generator_weights_epoch_" + str(self.current_epoch),
                 kind="artifact",
-                context="training",
+                context=f"Training_{self.global_step}",
             )
             self.itwinai_logger.log(
                 item=self.generator,
                 identifier="generator_epoch_" + str(self.current_epoch),
                 kind="model",
-                context="training",
+                context=f"Training_{self.global_step}",
             )
             self.itwinai_logger.log(
                 item=os.path.join(self.checkpoints_dir, "discriminator_weights.pth"),
                 identifier="ckpts/discriminator_weights_epoch_" + str(self.current_epoch),
                 kind="artifact",
-                context="training",
+                context=f"Training_{self.global_step}",
             )
 
         # with open(self.pklfile, "wb") as f:
@@ -787,7 +787,7 @@ class ThreeDGAN(pl.LightningModule):
                 kind="metric",
                 step=self.global_step,
                 batch_idx=batch_idx,
-                context="validation",
+                context=f"Validation_{self.global_step}",
             )
             self.itwinai_logger.log(
                 item=sum(gen_eval_loss),
@@ -795,12 +795,12 @@ class ThreeDGAN(pl.LightningModule):
                 kind="metric",
                 step=self.global_step,
                 batch_idx=batch_idx,
-                context="validation",
+                context=f"Validation_{self.global_step}",
             )
             # Log provenance information
             if self.provenance_verbose:
                 # Log provenance at every validation step
-                self._log_provenance(context="validation")
+                self._log_provenance(context=f"Validation_{self.global_step}")
 
         # self.log('val_discriminator_loss', sum(
         #     disc_eval_loss), on_epoch=True, prog_bar=True, sync_dist=True)
@@ -883,7 +883,7 @@ class ThreeDGAN(pl.LightningModule):
     def on_validation_epoch_end(self):
         if not self.provenance_verbose:
             # Log provenance only at the end of an epoch
-            self._log_provenance(context="validation")
+            self._log_provenance(context=f"Validation_{self.global_step}")
 
         discriminator_test_loss = np.mean(np.array(self.disc_epoch_test_loss), axis=0)
         generator_test_loss = np.mean(np.array(self.gen_epoch_test_loss), axis=0)

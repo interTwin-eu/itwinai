@@ -1326,7 +1326,7 @@ class TorchTrainer(Trainer, LogMixin):
             item=avg_loss.item(),
             identifier="train_loss_epoch",
             kind="metric",
-            step=self.train_glob_step,
+            step=self.current_epoch,
         )
         # Aggregate and log metrics
         for m_name, m_val in train_metrics_sum.items():
@@ -1334,7 +1334,7 @@ class TorchTrainer(Trainer, LogMixin):
                 item=m_val / batch_counter,
                 identifier="train_" + m_name + "_epoch",
                 kind="metric",
-                step=self.train_glob_step,
+                step=self.current_epoch,
             )
 
         return avg_loss
@@ -1418,7 +1418,7 @@ class TorchTrainer(Trainer, LogMixin):
             item=avg_loss.item(),
             identifier="validation_loss_epoch",
             kind="metric",
-            step=self.validation_glob_step,
+            step=self.current_epoch,
         )
         # Aggregate and log metrics
         for m_name, m_val in validation_metrics_sum.items():
@@ -1426,7 +1426,7 @@ class TorchTrainer(Trainer, LogMixin):
                 item=m_val / batch_counter,
                 identifier="validation_" + m_name + "_epoch",
                 kind="metric",
-                step=self.validation_glob_step,
+                step=self.current_epoch,
             )
 
         return avg_loss
