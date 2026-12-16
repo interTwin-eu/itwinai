@@ -224,9 +224,9 @@ def test_epoch_and_stage_inference(logger_instance):
         logger_instance.log(0.5, "validation_loss_epoch", kind="metric", step=2)
         logger_instance.log(0.4, "train_loss", kind="metric", step=7)
     log_metric.assert_any_call(
-        "validation_loss_epoch_2", 0.5, is_output_to="Validation_2", step=2
+        "validation_loss_epoch", 0.5, is_output_to="Validation_2", step=2
     )
-    log_metric.assert_any_call("train_loss_2", 0.4, is_output_to="Training_2", step=7)
+    log_metric.assert_any_call("train_loss", 0.4, is_output_to="Training_2", step=7)
 
 
 def test_log_prov_documents(logger_instance, mlflow_run):
