@@ -437,7 +437,7 @@ class ThreeDGAN(pl.LightningModule):
                 kind="metric",
                 step=self.global_step,
                 batch_idx=batch_idx,
-                context=f"Training_{self.global_step}",
+                context=f"Training_{self.current_epoch}",
             )
 
         # self.log("real_batch_loss", sum(real_batch_loss),
