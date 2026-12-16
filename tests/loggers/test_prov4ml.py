@@ -85,7 +85,7 @@ def test_log_metric(logger_instance):
         logger_instance.log(item=0.95, identifier="accuracy", kind="metric", step=1)
 
         log_metric.assert_called_once_with(
-            "accuracy_0", 0.95, is_output_to="Training_0", step=1
+            "accuracy", 0.95, is_output_to="Training_0", step=1
         )
 
 
