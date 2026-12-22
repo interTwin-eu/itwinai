@@ -131,6 +131,13 @@ def profile_torch_trainer(method: Callable) -> Callable:
             self.profiler = profiler
             result = method(self, *args, **kwargs)
 
+        if self.mlflow_logger is None:
+            py_logger.info("No MLflow logger is set, not logging the profiling data!")
+            return result
+
+        if not self.mlflow_logger.should_log():
+            return result
+
         strategy = self.strategy
         strategy_name = strategy.name
 
@@ -146,14 +153,6 @@ def profile_torch_trainer(method: Callable) -> Callable:
         profiling_dataframe["strategy"] = strategy_name
         profiling_dataframe["num_gpus"] = num_gpus_global
         profiling_dataframe["global_rank"] = global_rank
-
-        # write profiling averages to mlflow logger
-        if self.mlflow_logger is None:
-            py_logger.info("No MLflow logger is set, not logging the profiling data!")
-            return result
-
-        if hasattr(self.mlflow_logger, "should_log") and not self.mlflow_logger.should_log():
-            return result
 
         with tempfile.TemporaryDirectory() as temp_dir:
             csv_path = Path(temp_dir) / f"{PROFILING_AVG_NAME}.csv"

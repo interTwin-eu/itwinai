@@ -1,5 +1,10 @@
 # --------------------------------------------------------------------------------------
 # Part of the interTwin Project: https://www.intertwin.eu/
+#
+# Created by: Shri Raj Bisaria
+#
+# Credit:
+# - Shri Raj Bisaria <raj972192@gmail.com> - Galgotias University
 # --------------------------------------------------------------------------------------
 
 import multiprocessing as mp
@@ -38,7 +43,7 @@ class _SyncMLFlowLogger:
         return True
 
     def log(self, item: str, identifier: str, kind: str) -> None:
-        self._barrier.wait(timeout=15)
+        self._barrier.wait(timeout=60)
         if self._rank == 0:
             # Delay rank 0 slightly so rank 1 exits the TempDir context first if shared.
             time.sleep(0.1)
