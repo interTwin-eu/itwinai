@@ -17,6 +17,7 @@ from typing import TYPE_CHECKING, Any, Callable, Iterable, Tuple
 
 import matplotlib
 import pandas as pd
+import torch
 from torch.profiler import ProfilerActivity, profile, schedule, tensorboard_trace_handler
 
 from itwinai.constants import PROFILER_TRACES_DIR_NAME, PROFILING_AVG_NAME
@@ -114,8 +115,11 @@ def profile_torch_trainer(method: Callable) -> Callable:
         else:
             py_logger.warning("Profiling computation without storing the traces!")
             trace_handler = None
+        activities = [ProfilerActivity.CPU]
+        if torch.cuda.is_available():
+            activities.append(ProfilerActivity.CUDA)
         with profile(
-            activities=[ProfilerActivity.CUDA, ProfilerActivity.CPU],
+            activities=activities,
             schedule=schedule(
                 wait=wait_epochs,
                 warmup=warmup_epochs,
@@ -127,6 +131,13 @@ def profile_torch_trainer(method: Callable) -> Callable:
             self.profiler = profiler
             result = method(self, *args, **kwargs)
 
+        if self.mlflow_logger is None:
+            py_logger.info("No MLflow logger is set, not logging the profiling data!")
+            return result
+
+        if not self.mlflow_logger.should_log():
+            return result
+
         strategy = self.strategy
         strategy_name = strategy.name
 
@@ -134,36 +145,24 @@ def profile_torch_trainer(method: Callable) -> Callable:
         num_gpus_global = strategy.global_world_size()
 
         # Extracting and storing the profiling data
-        py_logger.info(
-            "Computing key averages of the profiling data..."
-        )
+        py_logger.info("Computing key averages of the profiling data...")
         key_averages = profiler.key_averages()
 
-        py_logger.info(
-            "gathering profiling averages into a pandas DataFrame..."
-        )
+        py_logger.info("gathering profiling averages into a pandas DataFrame...")
         profiling_dataframe = gather_profiling_data(key_averages=key_averages)
         profiling_dataframe["strategy"] = strategy_name
         profiling_dataframe["num_gpus"] = num_gpus_global
         profiling_dataframe["global_rank"] = global_rank
 
-        # write profiling averages to mlflow logger
-        if self.mlflow_logger is None:
-            py_logger.info("No MLflow logger is set, not logging the profiling data!")
-            return result
-
-        temp_dir = tempfile.gettempdir()
-        csv_path = Path(temp_dir) / f"{PROFILING_AVG_NAME}.csv"
-        profiling_dataframe.to_csv(csv_path, index=False)
-        self.mlflow_logger.log(
-            item=str(csv_path),
-            identifier=PROFILING_AVG_NAME,
-            kind="artifact",
-        )
-        py_logger.info(
-            f"Logged profiling averages to MLflow logger at: {csv_path}"
-        )
-        csv_path.unlink()  # Remove after logging
+        with tempfile.TemporaryDirectory() as temp_dir:
+            csv_path = Path(temp_dir) / f"{PROFILING_AVG_NAME}.csv"
+            profiling_dataframe.to_csv(csv_path, index=False)
+            self.mlflow_logger.log(
+                item=str(csv_path),
+                identifier=PROFILING_AVG_NAME,
+                kind="artifact",
+            )
+            py_logger.info(f"Logged profiling averages to MLflow logger at: {csv_path}")
 
         return result
 
