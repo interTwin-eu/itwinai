@@ -1207,8 +1207,11 @@ class TorchTrainer(Trainer, LogMixin):
         )
 
         for self.current_epoch in progress_bar:
-            if self.strategy.is_main_worker:
-                epoch_start_time = perf_counter()
+            epoch_start_time = (
+                perf_counter()
+                if self.measure_epoch_time and self.strategy.is_main_worker
+                else None
+            )
             progress_bar.set_description(f"Epoch {self.current_epoch + 1}/{self.epochs}")
 
             self.set_epoch()
@@ -1273,7 +1276,7 @@ class TorchTrainer(Trainer, LogMixin):
                 self.test_epoch()
 
             # Measure epoch time and log
-            if self.strategy.is_main_worker:
+            if epoch_start_time is not None:
                 epoch_time = perf_counter() - epoch_start_time
                 self.log(
                     item=epoch_time,
