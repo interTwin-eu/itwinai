@@ -10,6 +10,8 @@
 from unittest.mock import MagicMock, patch
 
 import pytest
+import torch
+from torch.utils.data import TensorDataset
 
 from itwinai.distributed import get_adaptive_ray_scaling_config, ray_cluster_is_running
 from itwinai.torch.trainer import TorchTrainer
@@ -135,3 +137,42 @@ def test_distributed_trainer_mnist_ray(
     # Resume training
     # TODO: prevent strategy cleanup?
     trainer.execute(train_set, val_set)
+
+
+@pytest.mark.parametrize("measure_epoch_time", [True, False])
+def test_measure_epoch_time_local_cpu(tmp_path, measure_epoch_time):
+    """Test that measure_epoch_time controls epoch_time_s logging on local CPU runs."""
+    model = torch.nn.Sequential(
+        torch.nn.Linear(4, 2),
+        torch.nn.LogSoftmax(dim=1),
+    )
+    dataset = TensorDataset(torch.randn(8, 4), torch.randint(0, 2, (8,)))
+    epochs = 2
+
+    trainer = TorchTrainer(
+        model=model,
+        config={"optimizer": "sgd", "loss": "nllloss", "batch_size": 4},
+        epochs=epochs,
+        strategy=None,
+        measure_epoch_time=measure_epoch_time,
+        checkpoints_location=tmp_path / "checkpoints",
+    )
+
+    with patch.object(trainer, "log", wraps=trainer.log) as mock_log:
+        trainer.execute(dataset, dataset)
+
+    epoch_time_calls = [
+        call
+        for call in mock_log.call_args_list
+        if call.kwargs.get("identifier") == "epoch_time_s"
+    ]
+
+    if measure_epoch_time:
+        assert len(epoch_time_calls) == epochs
+        for expected_step, call in enumerate(epoch_time_calls):
+            assert call.kwargs["kind"] == "metric"
+            assert call.kwargs["step"] == expected_step
+            assert isinstance(call.kwargs["item"], float)
+            assert call.kwargs["item"] >= 0.0
+    else:
+        assert epoch_time_calls == []
